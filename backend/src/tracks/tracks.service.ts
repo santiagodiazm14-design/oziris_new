@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Track } from './dto';
 import { rethrowPrisma } from '../common/prisma-errors';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { MediaService } from '../media/media.service';
 
 export type { Track };
 
@@ -15,6 +16,7 @@ export class TracksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly subscriptions: SubscriptionsService,
+    private readonly media: MediaService,
   ) {}
 
   async findAll(params?: {
@@ -166,7 +168,8 @@ export class TracksService {
         tags: data.tags || [],
         audioUrl: data.audioUrl || '',
         fullAudioUrl: data.fullAudioUrl || data.audioUrl || '',
-        coverUrl: data.coverUrl || producer.avatarUrl || '',
+        // Sin portada propia queda vacia: formatTrack muestra el avatar actual del productor
+        coverUrl: data.coverUrl || '',
         producerId: producer.id,
       },
       include: { producer: true },
@@ -220,11 +223,17 @@ export class TracksService {
   }
 
   async remove(id: string): Promise<{ success: boolean }> {
+    const row = await this.prisma.track.findUnique({
+      where: { id },
+      select: { coverUrl: true },
+    });
     try {
       await this.prisma.track.delete({ where: { id } });
     } catch (e) {
       rethrowPrisma(e, `Beat con ID ${id} no encontrado.`);
     }
+    // La portada propia del beat ya no hace falta (si nadie mas la usa)
+    await this.media.deleteIfUnused(row?.coverUrl);
     return { success: true };
   }
 

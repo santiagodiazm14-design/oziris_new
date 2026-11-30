@@ -79,6 +79,12 @@ export function trackFileFilter(
 export function isSafeMediaUrl(v: unknown): v is string {
   if (typeof v !== 'string' || v.length === 0 || v.length > 500) return false;
   if (/^\/uploads\/[A-Za-z0-9._-]+$/.test(v) && !v.includes('..')) return true;
+  if (
+    /^\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      v,
+    )
+  )
+    return true;
   try {
     const u = new URL(v);
     return u.protocol === 'https:' || u.protocol === 'http:';

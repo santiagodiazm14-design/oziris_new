@@ -7,7 +7,7 @@
 import readline from 'node:readline/promises';
 import { BASE, apiIsUp, color as c, createRunner } from './_helpers.mjs';
 
-const MODULES = ['auth', 'beats', 'purchases', 'subscriptions', 'search', 'users', 'artists'];
+const MODULES = ['auth', 'beats', 'purchases', 'subscriptions', 'search', 'uploads', 'users', 'artists'];
 
 async function pick() {
   console.log(c.b('\nElige el endpoint a probar:'));

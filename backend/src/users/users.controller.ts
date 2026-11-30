@@ -31,6 +31,7 @@ import {
   MB,
 } from '../common/upload.utils';
 import { UsersService } from './users.service';
+import { MediaService } from '../media/media.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -41,7 +42,10 @@ import { CreateUserDto, UpdateUserDto, UpdateProfileDto } from './dto';
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly mediaService: MediaService,
+  ) {}
 
   // USER PROFILE ENDPOINTS
   @Patch('profile')
@@ -81,13 +85,24 @@ export class UsersController {
     FileInterceptor('avatar', {
       storage: diskStorageWithPrefix('avatar-'),
       fileFilter: imageFileFilter,
-      limits: { fileSize: 5 * MB, files: 1 },
+      limits: { fileSize: 10 * MB, files: 1 },
     }),
   )
   async uploadAvatar(@Request() req: any, @UploadedFile() file: any) {
     if (!file) throw new BadRequestException('Debes adjuntar una imagen.');
-    const avatarUrl = `/uploads/${file.filename}`;
-    return this.usersService.updateProfile(req.user.id, { avatarUrl });
+    const previous = (await this.usersService.findById(req.user.id))?.avatarUrl;
+    // Se guarda en la base de datos: el disco del servidor no es permanente
+    const avatarUrl = await this.mediaService.saveFromDisk(file, req.user.id);
+    try {
+      const updated = await this.usersService.updateProfile(req.user.id, {
+        avatarUrl,
+      });
+      await this.mediaService.deleteIfUnused(previous);
+      return updated;
+    } catch (e) {
+      await this.mediaService.deleteByUrl(avatarUrl);
+      throw e;
+    }
   }
 
   @Post('profile/banner')
@@ -116,13 +131,24 @@ export class UsersController {
     FileInterceptor('banner', {
       storage: diskStorageWithPrefix('banner-'),
       fileFilter: imageFileFilter,
-      limits: { fileSize: 5 * MB, files: 1 },
+      limits: { fileSize: 10 * MB, files: 1 },
     }),
   )
   async uploadBanner(@Request() req: any, @UploadedFile() file: any) {
     if (!file) throw new BadRequestException('Debes adjuntar una imagen.');
-    const bannerUrl = `/uploads/${file.filename}`;
-    return this.usersService.updateProfile(req.user.id, { bannerUrl });
+    const previous = (await this.usersService.findById(req.user.id))?.artist
+      ?.bannerUrl;
+    const bannerUrl = await this.mediaService.saveFromDisk(file, req.user.id);
+    try {
+      const updated = await this.usersService.updateProfile(req.user.id, {
+        bannerUrl,
+      });
+      await this.mediaService.deleteIfUnused(previous);
+      return updated;
+    } catch (e) {
+      await this.mediaService.deleteByUrl(bannerUrl);
+      throw e;
+    }
   }
 
   // FAVORITES ENDPOINTS

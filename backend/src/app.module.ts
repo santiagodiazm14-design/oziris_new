@@ -10,6 +10,7 @@ import { TracksModule } from './tracks/tracks.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { SearchModule } from './search/search.module';
+import { MediaModule } from './media/media.module';
 import { StorageModule } from './storage/storage.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
@@ -18,7 +19,7 @@ import { envInt } from './common/env';
 @Module({
   imports: [
     ThrottlerModule.forRoot([
-      { ttl: 60_000, limit: envInt('RATE_LIMIT_GLOBAL', 120) },
+      { ttl: 60_000, limit: envInt('RATE_LIMIT_GLOBAL', 1000) },
     ]),
     AuthModule,
     UsersModule,
@@ -26,6 +27,7 @@ import { envInt } from './common/env';
     PurchasesModule,
     SubscriptionsModule,
     SearchModule,
+    MediaModule,
     StorageModule,
     MailModule,
     PrismaModule,

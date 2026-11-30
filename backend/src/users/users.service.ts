@@ -141,7 +141,8 @@ export class UsersService {
         data.instagramUrl,
         data.youtubeUrl,
       ].some((v) => v !== undefined);
-      if (updated.role === 'PRODUCER' && hasArtistData) {
+      // Ficha de artista: productores y cualquier usuario que ya la tenga
+      if ((updated.role === 'PRODUCER' || !!updated.artist) && hasArtistData) {
         const artistFields = {
           artisticName: data.artistName?.trim() || undefined,
           bio: data.bio,

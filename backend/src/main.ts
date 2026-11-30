@@ -9,6 +9,7 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { getAllowedOrigins, getJwtSecret } from './common/env';
+import { PayloadTooLargeFilter } from './common/payload-too-large.filter';
 
 async function bootstrap() {
   getJwtSecret(); // falla al arrancar si JWT_SECRET no está configurado
@@ -37,6 +38,7 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
     credentials: true,
   });
+  app.useGlobalFilters(new PayloadTooLargeFilter());
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

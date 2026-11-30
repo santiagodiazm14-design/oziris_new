@@ -34,6 +34,7 @@ import {
 import { unlink } from 'fs';
 import { basename, join } from 'path';
 import { TracksService } from './tracks.service';
+import { MediaService } from '../media/media.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -43,7 +44,10 @@ import { Throttle } from '@nestjs/throttler';
 @ApiTags('Tracks')
 @Controller('tracks')
 export class TracksController {
-  constructor(private readonly tracksService: TracksService) {}
+  constructor(
+    private readonly tracksService: TracksService,
+    private readonly mediaService: MediaService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -253,9 +257,19 @@ export class TracksController {
     const audioUrl = uploadedAudio
       ? `/uploads/${uploadedAudio.filename}`
       : bodyAudioUrl;
-    const coverUrl = uploadedCover
-      ? `/uploads/${uploadedCover.filename}`
-      : bodyCoverUrl;
+    // La portada se guarda en la base de datos (el disco del servidor no es permanente)
+    let coverUrl = bodyCoverUrl;
+    if (uploadedCover) {
+      try {
+        coverUrl = await this.mediaService.saveFromDisk(
+          uploadedCover,
+          req.user.id,
+        );
+      } catch (e) {
+        discardUploads();
+        throw e;
+      }
+    }
 
     const tagsArray =
       typeof body?.tags === 'string'
@@ -274,23 +288,30 @@ export class TracksController {
     // ID del productor tomado SIEMPRE del usuario autenticado via JWT
     const producerId = req.user.id;
 
-    return this.tracksService.create({
-      title,
-      description:
-        typeof body?.description === 'string'
-          ? body.description.slice(0, 2000)
-          : undefined,
-      price: parsedPrice,
-      genre:
-        typeof body?.genre === 'string' ? body.genre.slice(0, 60) : undefined,
-      bpm: Math.min(Math.max(parseInt(body?.bpm, 10) || 120, 20), 400),
-      key: typeof body?.key === 'string' ? body.key.slice(0, 20) : undefined,
-      tags: tagsArray,
-      audioUrl,
-      fullAudioUrl: audioUrl,
-      coverUrl,
-      producerId,
-    });
+    try {
+      return await this.tracksService.create({
+        title,
+        description:
+          typeof body?.description === 'string'
+            ? body.description.slice(0, 2000)
+            : undefined,
+        price: parsedPrice,
+        genre:
+          typeof body?.genre === 'string' ? body.genre.slice(0, 60) : undefined,
+        bpm: Math.min(Math.max(parseInt(body?.bpm, 10) || 120, 20), 400),
+        key: typeof body?.key === 'string' ? body.key.slice(0, 20) : undefined,
+        tags: tagsArray,
+        audioUrl,
+        fullAudioUrl: audioUrl,
+        coverUrl,
+        producerId,
+      });
+    } catch (e) {
+      // No se creo el beat: no deben quedar la portada ni el audio sueltos
+      if (uploadedCover) await this.mediaService.deleteByUrl(coverUrl);
+      discardUploads();
+      throw e;
+    }
   }
 
   @Patch(':id')

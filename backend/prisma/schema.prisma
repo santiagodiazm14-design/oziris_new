@@ -26,6 +26,7 @@ model User {
   downloads      DownloadLog[]
   passwordResets PasswordReset[]
   subscriptions  Subscription[]
+  mediaFiles     MediaFile[]
   artist         Artist?
 
   createdAt            DateTime  @default(now()) @map("creado_en")
@@ -163,6 +164,23 @@ model DownloadLog {
   @@index([userId])
   @@index([trackId])
   @@map("registros_descargas")
+}
+
+/// Imagenes subidas (avatar, banner, portadas). Se guardan en la base de datos
+/// porque el disco del servidor en Render se borra en cada despliegue.
+model MediaFile {
+  id       String @id @default(uuid())
+  mimeType String @map("tipo_mime")
+  size     Int    @map("tamano")
+  data     Bytes  @map("contenido")
+
+  userId String? @map("usuario_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("creado_en")
+
+  @@index([userId])
+  @@map("archivos_multimedia")
 }
 
 /// Suscripcion de un usuario a un plan (Plus / Premium). Sin suscripcion activa rige el plan Free.

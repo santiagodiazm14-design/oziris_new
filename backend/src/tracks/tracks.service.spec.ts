@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TracksService } from './tracks.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { MediaService } from '../media/media.service';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('TracksService', () => {
@@ -24,6 +25,10 @@ describe('TracksService', () => {
       providers: [
         TracksService,
         { provide: PrismaService, useValue: prismaService },
+        {
+          provide: MediaService,
+          useValue: { deleteIfUnused: jest.fn().mockResolvedValue(undefined) },
+        },
         {
           provide: SubscriptionsService,
           useValue: { assertCanUpload: jest.fn().mockResolvedValue(undefined) },

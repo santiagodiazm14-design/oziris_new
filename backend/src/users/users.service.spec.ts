@@ -74,6 +74,64 @@ describe('UsersService', () => {
     });
   });
 
+  describe('updateProfile: banner', () => {
+    const artist = {
+      id: 'a1',
+      userId: 'u1',
+      artisticName: 'DJ',
+      bannerUrl: null,
+    };
+
+    it('guarda el banner de un PRODUCER', async () => {
+      prismaService.user.update.mockResolvedValue({
+        id: 'u1',
+        role: 'PRODUCER',
+        name: 'N',
+        email: 'e',
+        password: 'x',
+        artist: null,
+      });
+      prismaService.artist.upsert.mockResolvedValue({
+        ...artist,
+        bannerUrl: '/media/x',
+      });
+      const res = await service.updateProfile('u1', { bannerUrl: '/media/x' });
+      expect(prismaService.artist.upsert).toHaveBeenCalled();
+      expect(res.artist?.bannerUrl).toBe('/media/x');
+    });
+
+    it('también lo guarda si el usuario no es PRODUCER pero ya tiene ficha de artista', async () => {
+      prismaService.user.update.mockResolvedValue({
+        id: 'u1',
+        role: 'USER',
+        name: 'N',
+        email: 'e',
+        password: 'x',
+        artist,
+      });
+      prismaService.artist.upsert.mockResolvedValue({
+        ...artist,
+        bannerUrl: '/media/x',
+      });
+      const res = await service.updateProfile('u1', { bannerUrl: '/media/x' });
+      expect(prismaService.artist.upsert).toHaveBeenCalled();
+      expect(res.artist?.bannerUrl).toBe('/media/x');
+    });
+
+    it('un usuario sin ficha de artista no crea una al subir un banner', async () => {
+      prismaService.user.update.mockResolvedValue({
+        id: 'u1',
+        role: 'USER',
+        name: 'N',
+        email: 'e',
+        password: 'x',
+        artist: null,
+      });
+      await service.updateProfile('u1', { bannerUrl: '/media/x' });
+      expect(prismaService.artist.upsert).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findById', () => {
     it('debe retornar el usuario sanitizado si existe', async () => {
       const mockUser = {
