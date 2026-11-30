@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Music, Play, Pause, Heart, Download, ShoppingBag } from "lucide-react";
 import { Track } from "@/services/api";
 import { formatCop } from "@/lib/checkoutParams";
+import ImageWithFallback from "@/components/ui/ImageWithFallback";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -61,10 +62,15 @@ export default function TrackCard({
         {/* COVER */}
         <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-emerald-500/15 group-hover:border-emerald-500/40 transition duration-300 shadow-md">
           {coverPath ? (
-            <img
+            <ImageWithFallback
               src={coverPath}
               alt={track.title}
               className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+              fallback={
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#122421] to-[#0c181f] text-emerald-300">
+                  <Music className="w-8 h-8 text-emerald-400" />
+                </div>
+              }
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#122421] to-[#0c181f] text-emerald-300">

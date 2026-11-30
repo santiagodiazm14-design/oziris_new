@@ -10,6 +10,17 @@ const nextConfig: NextConfig = {
         pathname: "/uploads/**",
       },
       {
+        protocol: "http",
+        hostname: "localhost",
+        port: "4000",
+        pathname: "/media/**",
+      },
+      {
+        protocol: "https",
+        hostname: "oziris-new.onrender.com",
+        pathname: "/media/**",
+      },
+      {
         protocol: "https",
         hostname: "oziris-new.onrender.com",
         pathname: "/uploads/**",

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
+import { COVER_OPTIONS, IMAGE_ACCEPT_ATTR, prepareImageForUpload } from '@/lib/imageUpload';
 import { X, UploadCloud, Music, Image as ImageIcon, CheckCircle, AlertCircle, Play, Pause, Loader2 } from 'lucide-react';
 import { uploadBeat, Track } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
@@ -96,24 +97,20 @@ export default function UploadBeatModal({ isOpen, onClose, onSuccess }: UploadBe
     selectAudioFile(file);
   };
 
-  const handleCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMessage(null);
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
-    const validExts = ['jpg', 'jpeg', 'png', 'webp'];
-    const fileExt = file.name.split('.').pop()?.toLowerCase();
-    if (!fileExt || !validExts.includes(fileExt)) {
-      setErrorMessage('Formato de imagen no soportado (.jpg, .png, .webp).');
-      return;
+    try {
+      // Reduce fotos grandes y valida el formato (JPG, PNG o WEBP)
+      selectCoverFile(await prepareImageForUpload(file, COVER_OPTIONS));
+    } catch (err) {
+      setErrorMessage((err as Error)?.message || 'No se pudo usar esa imagen.');
+    } finally {
+      input.value = '';
     }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMessage('La imagen de portada no debe superar los 10 MB.');
-      return;
-    }
-
-    selectCoverFile(file);
   };
 
   const togglePlayPreview = () => {
@@ -168,10 +165,9 @@ export default function UploadBeatModal({ isOpen, onClose, onSuccess }: UploadBe
       formData.append('tags', tags);
       formData.append('audio', audioFile);
 
+      // Sin portada propia el servidor muestra el avatar actual del artista
       if (coverFile) {
         formData.append('cover', coverFile);
-      } else if (user?.avatarUrl) {
-        formData.append('coverUrl', user.avatarUrl);
       }
 
       if (!token) throw new Error('Tu sesión expiró. Inicia sesión de nuevo.');
@@ -321,7 +317,7 @@ export default function UploadBeatModal({ isOpen, onClose, onSuccess }: UploadBe
                 type="file"
                 ref={coverInputRef}
                 onChange={handleCoverChange}
-                accept=".jpg,.jpeg,.png,.webp,image/*"
+                accept={IMAGE_ACCEPT_ATTR}
                 className="hidden"
               />
 

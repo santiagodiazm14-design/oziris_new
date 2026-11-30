@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act, within } from '@testing-library/react';
+import { render, screen, waitFor, act, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PublicArtist, Track, User } from '@/types';
 
@@ -271,6 +271,69 @@ describe('Página /perfil', () => {
 });
 
 // ========================================================================
+describe('Página /perfil: subida de imágenes', () => {
+  const png = () => new File([new Uint8Array(2000)], 'yo.png', { type: 'image/png' });
+  const pick = (id: string, file: File) => {
+    const input = document.getElementById(id) as HTMLInputElement;
+    // fireEvent: userEvent.upload descartaría los formatos que el input no acepta
+    fireEvent.change(input, { target: { files: [file] } });
+  };
+
+  it('los selectores solo ofrecen JPG, PNG y WEBP', () => {
+    setAuth(artistUser);
+    render(<PerfilPage />);
+    for (const id of ['avatar-upload', 'banner-upload']) {
+      expect(document.getElementById(id)).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+    }
+  });
+
+  it('sube el avatar, avisa y deja el perfil apuntando a la imagen guardada', async () => {
+    setAuth(artistUser);
+    api.uploadAvatarApi.mockResolvedValue({ ...artistUser, avatarUrl: '/media/avatar-nuevo' });
+    render(<PerfilPage />);
+    const file = png();
+    pick('avatar-upload', file);
+    expect(await screen.findByText('Foto de perfil actualizada.')).toBeInTheDocument();
+    expect(api.uploadAvatarApi).toHaveBeenCalledWith('tok', file);
+    expect(authState.updateCurrentUser).toHaveBeenCalledWith({ avatarUrl: '/media/avatar-nuevo' });
+    expect(document.querySelector('img[src$="/media/avatar-nuevo"]')).toBeInTheDocument();
+  });
+
+  it('sube el banner y lo muestra', async () => {
+    setAuth(artistUser);
+    api.uploadBannerApi.mockResolvedValue({ ...artistUser, artist: { ...artistUser.artist, bannerUrl: '/media/banner-nuevo' } });
+    render(<PerfilPage />);
+    pick('banner-upload', png());
+    expect(await screen.findByText('Banner actualizado.')).toBeInTheDocument();
+    expect(document.querySelector('img[src$="/media/banner-nuevo"]')).toBeInTheDocument();
+  });
+
+  it('un formato no compatible (HEIC) se explica y no se envía al servidor', async () => {
+    setAuth(artistUser);
+    render(<PerfilPage />);
+    pick('avatar-upload', new File([new Uint8Array(10)], 'foto.heic', { type: 'image/heic' }));
+    expect(await screen.findByText(/Formato de imagen no compatible/)).toBeInTheDocument();
+    expect(api.uploadAvatarApi).not.toHaveBeenCalled();
+  });
+
+  it('muestra el mensaje del servidor si la imagen es demasiado grande', async () => {
+    setAuth(artistUser);
+    api.uploadAvatarApi.mockRejectedValue(new Error('El archivo es demasiado grande. Las imágenes admiten hasta 10 MB y los audios hasta 100 MB.'));
+    render(<PerfilPage />);
+    pick('avatar-upload', png());
+    expect(await screen.findByText(/demasiado grande/)).toBeInTheDocument();
+  });
+
+  it('si el archivo del avatar ya no existe muestra la inicial, no una imagen rota', () => {
+    setAuth({ ...artistUser, avatarUrl: '/uploads/perdida.png' });
+    render(<PerfilPage />);
+    const img = document.querySelector('img[src$="/uploads/perdida.png"]') as HTMLImageElement;
+    expect(img).toBeInTheDocument();
+    fireEvent.error(img);
+    expect(document.querySelector('img[src$="/uploads/perdida.png"]')).not.toBeInTheDocument();
+  });
+});
+
 describe('Página /artista/[id]', () => {
   const artist: PublicArtist = {
     id: 'p1',

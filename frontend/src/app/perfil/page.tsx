@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import PlanSection from "@/components/profile/PlanSection";
+import ImageWithFallback from "@/components/ui/ImageWithFallback";
+import { AVATAR_OPTIONS, BANNER_OPTIONS, IMAGE_ACCEPT_ATTR, prepareImageForUpload } from "@/lib/imageUpload";
 import { useAuth } from "@/context/AuthContext";
 import type { User } from "@/types";
 import {
@@ -168,7 +170,9 @@ function ProfileForm({ user }: { user: User }) {
     if (!file || !token) return;
     try {
       setIsUploadingAvatar(true);
-      const res = await uploadAvatarApi(token, file);
+      // Fotos grandes de celular se reducen antes de subirlas
+      const ready = await prepareImageForUpload(file, AVATAR_OPTIONS);
+      const res = await uploadAvatarApi(token, ready);
       setAvatarUrl(res.avatarUrl || null);
       updateCurrentUser({ avatarUrl: res.avatarUrl });
       showNotification("success", "Foto de perfil actualizada.");
@@ -185,7 +189,8 @@ function ProfileForm({ user }: { user: User }) {
     if (!file || !token) return;
     try {
       setIsUploadingBanner(true);
-      const res = await uploadBannerApi(token, file);
+      const ready = await prepareImageForUpload(file, BANNER_OPTIONS);
+      const res = await uploadBannerApi(token, ready);
       setBannerUrl(res.artist?.bannerUrl || null);
       updateCurrentUser({ artist: res.artist });
       showNotification("success", "Banner actualizado.");
@@ -334,13 +339,12 @@ function ProfileForm({ user }: { user: User }) {
           <div className="bg-[#0c1217] border border-emerald-500/10 rounded-3xl overflow-hidden">
             {isArtist ? (
               <div className="relative h-36 sm:h-52 bg-gradient-to-br from-[#122421] to-[#0c181f] group">
-                {bannerSrc && (
-                  <img
-                    src={bannerSrc}
-                    alt="Banner del artista"
-                    className="w-full h-full object-cover"
-                  />
-                )}
+                <ImageWithFallback
+                  src={bannerSrc}
+                  alt="Banner del artista"
+                  className="w-full h-full object-cover"
+                  fallback={<span />}
+                />
                 <label
                   htmlFor="banner-upload"
                   className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex flex-col items-center justify-center gap-1 cursor-pointer transition"
@@ -359,7 +363,7 @@ function ProfileForm({ user }: { user: User }) {
                 <input
                   id="banner-upload"
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT_ATTR}
                   onChange={handleBannerChange}
                   disabled={isUploadingBanner}
                   className="sr-only"
@@ -371,17 +375,16 @@ function ProfileForm({ user }: { user: User }) {
 
             <div className="px-5 sm:px-7 pb-6 -mt-12 sm:-mt-14 flex flex-col sm:flex-row sm:items-end gap-4">
               <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-[#0c1217] bg-zinc-900 shadow-xl group shrink-0">
-                {avatarSrc ? (
-                  <img
-                    src={avatarSrc}
-                    alt={name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#122421] to-[#0c181f] text-emerald-300 font-extrabold text-3xl">
-                    {name ? name.charAt(0).toUpperCase() : "U"}
-                  </div>
-                )}
+                <ImageWithFallback
+                  src={avatarSrc}
+                  alt={name}
+                  className="w-full h-full object-cover"
+                  fallback={
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#122421] to-[#0c181f] text-emerald-300 font-extrabold text-3xl">
+                      {name ? name.charAt(0).toUpperCase() : "U"}
+                    </div>
+                  }
+                />
                 <label
                   htmlFor="avatar-upload"
                   className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex flex-col items-center justify-center cursor-pointer transition"
@@ -398,7 +401,7 @@ function ProfileForm({ user }: { user: User }) {
                 <input
                   id="avatar-upload"
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT_ATTR}
                   onChange={handleAvatarChange}
                   disabled={isUploadingAvatar}
                   className="sr-only"

@@ -36,6 +36,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { useFavorites } from "@/context/FavoritesContext";
 import { useToast } from "@/context/ToastContext";
 import { beatsCheckoutUrl } from "@/lib/checkoutParams";
+import ImageWithFallback from "@/components/ui/ImageWithFallback";
 import EditBeatModal from "@/components/tracks/EditBeatModal";
 import { formatCop } from "@/lib/checkoutParams";
 
@@ -196,18 +197,21 @@ export default function ArtistPage({ params }: { params: Promise<{ id: string }>
         {/* CABECERA */}
         <section className="bg-[#0c1217] border border-emerald-500/10 rounded-3xl overflow-hidden">
           <div className="relative h-36 sm:h-56 bg-gradient-to-br from-[#122421] to-[#0c181f]">
-            {bannerSrc && <img src={bannerSrc} alt="" className="w-full h-full object-cover" />}
+            <ImageWithFallback src={bannerSrc} alt="" className="w-full h-full object-cover" fallback={<span />} />
           </div>
 
           <div className="px-5 sm:px-7 pb-6 -mt-12 sm:-mt-14 flex flex-col sm:flex-row sm:items-end gap-4">
             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-[#0c1217] bg-zinc-900 shadow-xl shrink-0">
-              {avatarSrc ? (
-                <img src={avatarSrc} alt={artist.artistName} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#122421] to-[#0c181f] text-emerald-300 font-extrabold text-3xl">
-                  {artist.artistName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <ImageWithFallback
+                src={avatarSrc}
+                alt={artist.artistName}
+                className="w-full h-full object-cover"
+                fallback={
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#122421] to-[#0c181f] text-emerald-300 font-extrabold text-3xl">
+                    {artist.artistName.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
             </div>
 
             <div className="flex-1 min-w-0 sm:pb-1">
@@ -310,7 +314,16 @@ export default function ArtistPage({ params }: { params: Promise<{ id: string }>
                   >
                     <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-emerald-500/15">
                       {cover ? (
-                        <img src={cover} alt={track.title} className="w-full h-full object-cover" />
+                        <ImageWithFallback
+                          src={cover}
+                          alt={track.title}
+                          className="w-full h-full object-cover"
+                          fallback={
+                            <div className="w-full h-full flex items-center justify-center text-emerald-400">
+                              <Music className="w-6 h-6" />
+                            </div>
+                          }
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-emerald-400">
                           <Music className="w-6 h-6" />
